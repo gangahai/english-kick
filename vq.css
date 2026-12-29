@@ -125,3 +125,31 @@ body.in3d .vq-idk,body.in3d .ghost{color:#e3e9ff}
 .vq-miss{display:grid;gap:8px;width:100%} .vq-miss button{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--panel-line);border-radius:14px;padding:10px 14px;font-size:19px} .vq-miss b{flex:1;text-align:end;color:var(--vq-gold)} .vq-miss svg{width:22px;height:22px;flex:none} .vq-miss .en{font-weight:700}
 @media (max-height:700px){.vq-pitch{min-height:230px;height:36vh}.vq-panel{min-height:150px}.vq-mic{width:70px;height:70px}.vq-field{height:350px}.vqcard{min-height:380px}}
 @media (prefers-reduced-motion:reduce){.vq-mic.on{animation:none;outline:6px solid rgba(62,224,127,.5)}.vqgo,.vq-p{transition:none}.vq-reveal .rays,.vq-rcard,.fc-foil,.vq-hero{animation:none!important}}
+
+/* ---------- the Barcelona fund ---------- */
+.coin{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#ffcf4a 45%,#c98d10);box-shadow:inset 0 0 0 1.5px rgba(120,75,0,.45);vertical-align:-.1em;margin-inline-end:6px}
+.tbar{display:block;height:12px;border-radius:9px;background:rgba(255,255,255,.16);overflow:hidden}
+.tbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(270deg,#2f6bff,#d81f56 55%,#ffcf4a);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.tripcard{position:relative;display:flex;align-items:flex-end;width:100%;min-height:236px;padding:0;border-radius:22px;overflow:hidden;text-align:start;color:#fff;background:linear-gradient(180deg,rgba(6,9,26,0) 22%,rgba(6,9,26,.93) 78%),url(vq/art/t_hero.webp) 50% 30%/cover #101a3f;transition:transform .15s;touch-action:manipulation}
+.tripcard:active{transform:scale(.985)} .tripcard:focus-visible,.it:focus-visible,.tdlg button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tc-in{display:grid;gap:8px;width:100%;padding:18px} .tc-in small{font-size:14px;color:#dbe3ff} .tc-in>b{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.15} .tc-s{font-size:16px;color:#ffe08a}
+.triphero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:290px;padding:18px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,rgba(6,9,26,0) 35%,rgba(6,9,26,.94) 86%),url(vq/art/t_hero.webp) 50% 25%/cover #101a3f}
+.triphero small{font-size:14px;color:#dbe3ff} .triphero h1{font-family:var(--f-display);font-weight:400;font-size:27px;line-height:1.15;margin:3px 0 5px;text-wrap:balance} .triphero p{margin:0;font-size:16px;color:#dbe3ff;text-wrap:balance}
+.th-d{flex:none;text-align:center} .th-d b{display:block;font-family:var(--f-led);font-weight:400;font-size:36px;line-height:1;color:var(--vq-gold)} .th-d span{font-size:13px;color:#dbe3ff;white-space:nowrap}
+.tripway,.tripshop{display:grid;gap:14px;padding:18px;border-radius:22px;background:#121c42} .tripway p,.tripshop p{margin:0;font-size:16px;line-height:1.45;color:#dbe3ff;text-wrap:pretty}
+.tw-h{display:flex;align-items:center;justify-content:space-between;gap:12px} .tw-h h2{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0} .tw-h>b{font-family:var(--f-led);font-weight:400;font-size:17px;color:var(--vq-gold);direction:ltr}
+.way{position:relative} .stops{display:grid;grid-template-columns:repeat(4,1fr);margin-top:-23px}
+.stop{display:grid;justify-items:end;gap:6px;text-align:center;font-size:14px;color:#b9c4e6} .stop i{display:grid;place-items:center;min-width:42px;height:34px;padding:0 6px;border-radius:17px;background:#2a3a6e;color:#fff;font:400 13px var(--f-led);box-shadow:0 0 0 3px #121c42} .stop span{min-width:42px}
+.stop.on{color:#fff} .stop.on i{background:var(--vq-gold);color:#1a1230;font-size:16px}
+.today{display:grid;gap:7px;font-size:14px;color:#dbe3ff} .today .tbar{height:7px} .today .tbar i{background:var(--good)}
+.purse{display:flex;align-items:center;font-size:20px} .purse b{font-family:var(--f-led);font-weight:400;color:var(--vq-gold)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.it{display:grid;gap:6px;align-content:start;padding:0 0 12px;border-radius:16px;overflow:hidden;background:#1c2957;color:#fff;text-align:center;transition:transform .15s;touch-action:manipulation} .it:active{transform:scale(.97)}
+.it img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block} .it b{font-family:var(--f-display);font-weight:400;font-size:17px;line-height:1.2;padding:0 6px} .pr{font-size:16px;color:var(--vq-gold)}
+.it.far img{filter:saturate(.55) brightness(.72)} .it.own{box-shadow:0 0 0 3px var(--vq-gold)} .it.own .pr{color:var(--good)}
+.tripnote{margin:0;font-size:14px;line-height:1.5;color:#b9c4e6;text-align:center;text-wrap:balance}
+.tdlg{box-sizing:border-box;width:min(360px,90vw);max-height:92vh;padding:20px;border:0;border-radius:24px;background:#141f49;color:#fff;text-align:center;direction:rtl;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:tdin .28s cubic-bezier(.2,.9,.3,1.2)} .tdlg[open]{display:grid;gap:12px;justify-items:center}
+.tdlg::backdrop{background:rgba(4,7,24,.78)} .tdlg img{width:min(230px,34vh);border-radius:18px} .tdlg strong{font-family:var(--f-display);font-weight:400;font-size:27px;line-height:1.2} .tdlg p{margin:0;font-size:17px;line-height:1.45;color:#dbe3ff;text-wrap:balance} .tdlg small{font-size:16px;color:var(--vq-gold)} .tdlg .ok{color:var(--good)} .tdlg .need{color:#ffe08a}
+.tdlg.win{background:radial-gradient(circle at 50% 0,#35509f,#141f49 70%)}
+@keyframes tdin{from{transform:translateY(24px) scale(.94);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tdlg{animation:none}.tbar i,.it,.tripcard{transition:none}}

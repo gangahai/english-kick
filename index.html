@@ -366,14 +366,15 @@ body{direction:rtl}
 .wrow.ok{border-color:var(--good)}
 .wrow.ok .en::after{content:" ✓";color:var(--good)}
 </style>
-<link rel="stylesheet" href="vq.css?v=2">
+<link rel="stylesheet" href="vq.css?v=3">
 
 <div id="app"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="kitstripes" width="20" height="100" patternUnits="userSpaceOnUse"><rect width="10" height="100" style="fill:var(--kit-1)"/><rect x="10" width="10" height="100" style="fill:var(--kit-2)"/></pattern></defs></svg>
 <canvas id="fx"></canvas>
 
-<script src="vq.js?v=2"></script>
-<script src="content.js"></script>
+<script src="vq.js?v=3"></script>
+<script src="trip.js?v=1"></script>
+<script src="content.js?v=3"></script>
 <script>
 (()=>{
 /* ---------- data (shared with 3d.html, see content.js) ---------- */
@@ -611,6 +612,7 @@ function home(){
   const other = (P.team||"barca")==="barca" ? "maccabi" : "barca";
   app.innerHTML = topbar(`<button class="iconbtn" id="music" aria-label="מוזיקה" title="מוזיקה">${P.music===false?"🔕":"🎵"}</button><button class="iconbtn" id="report" aria-label="הדוח של אורחי" title="הדוח של אורחי">📊</button><button class="iconbtn" id="trophies" aria-label="ארון הגביעים">🏆<span class="badgecount">${badgeCount}</span></button>`) + `
   ${VQ.card()}
+  ${TRIP.card()}
   <section class="club">
     <canvas class="herocrowd" id="herocrowd"></canvas>
     <button class="iconbtn kitbtn" id="kit" aria-label="לעבור לצבעים של ${TEAMS[other].name}" title="לעבור לצבעים של ${TEAMS[other].name}">${SHIRT}</button>
@@ -645,7 +647,7 @@ function home(){
   if(MUS.on) $("#music").classList.add("on");
   $("#kit").onclick=()=>{ P.team=other; save(); home(); };
   $("#play").onclick=()=>startMatch(cur);
-  VQ.bindCard();
+  VQ.bindCard(); TRIP.bindCard();
   app.querySelectorAll(".mode").forEach(b=>b.onclick=()=>startMatch(-1, TEST[+b.dataset.test]));
   $("#wtable").onclick=wordTable;
   app.querySelectorAll(".pnode").forEach(b=>b.onclick=()=>startMatch(+b.dataset.stage));
@@ -1099,7 +1101,8 @@ function startMemory(lv){
 }
 
 const VQ=window.makeVQ({$,esc,shuffle,P,save,app,topbar,bindMute,leaveHome,mountCrowd,confetti,crowd,whistle,ctx,KEEPER,home,snapshot,collectRewards,muted:()=>muted});
-home();
+const TRIP=window.makeTrip({$,P,save,app,topbar,bindMute,leaveHome,confetti,ctx,home,cap:EK.TRIP_CAP,play:()=>VQ.open(),cheer:()=>crowd(true)});
+home(); TRIP.restore();
 })();
 </script>
 </body></html>

@@ -50,7 +50,16 @@ try{ const raw=localStorage.getItem(KEY); if(raw){ const old=JSON.parse(raw);
     old.stars=st; const u=old.unlocked||1; old.unlocked=MAP[Math.min(u,8)]; old.ver=2;
   }
   Object.assign(P,old); } }catch(e){}
-const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} };
+/* every new point also goes to the Barcelona fund (trip.js), up to TRIP_CAP a day so it rewards playing often */
+const TRIP_CAP=60;
+function tripSync(){
+  const pts=(P.goals||0)+(P.xp||0), n=new Date(), day=n.getFullYear()+"-"+(n.getMonth()+1)+"-"+n.getDate();
+  const t=P.trip||(P.trip={e:Math.min(600,pts),seen:pts,day,d:0,bag:[],st:0});
+  if(t.day!==day){ t.day=day; t.d=0; }
+  const add=Math.min(Math.max(0,pts-t.seen),Math.max(0,TRIP_CAP-t.d)); t.seen=pts; t.d+=add; t.e+=add;
+}
+tripSync();
+const save=()=>{ tripSync(); try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} };
 
 function acc(key){ const it=P.items[key]; if(!it||!it.r.length) return null; return it.r.reduce((a,b)=>a+b,0)/it.r.length; }
 function recordItem(stage,key,ok){
@@ -111,5 +120,5 @@ const STAGES=[
    make(){ return pickWeighted(SENT,s=>"SN:"+s[1],10).map(([s,a,o,h])=>({key:"SN:"+a, vis:"📣", ask:"איזו מילה חסרה?", sub:`<span class="en">${esc(s)}</span>`, say:s.replace("___",a), options:shuffle(o), answer:a, heb:h, show:s.replace("___",a)})); }}
 ];
 
-window.EK={LETTERS,PIC,FOOT,SENT,STARS,STAGES,P,save,acc,recordItem,mastery,pickWeighted,evaluate,shuffle,esc,opts3};
+window.EK={LETTERS,PIC,FOOT,SENT,STARS,STAGES,P,save,TRIP_CAP,acc,recordItem,mastery,pickWeighted,evaluate,shuffle,esc,opts3};
 })();

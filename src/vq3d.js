@@ -132,8 +132,8 @@ export function create(base){
   const size=(m,sx=1,sy=1)=>m.scale.set(m.userData.h*m.userData.a*m.userData.flip*sx,m.userData.h*sy,1);
 
   const comp=new EffectComposer(R), bloom=new UnrealBloomPass(new T.Vector2(2,2),.42,.55,.86); comp.addPass(new RenderPass(S,cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
-  let low=false, W=0, H=0;
-  function resize(){ W=innerWidth; H=innerHeight; const as=W/H, pr=low?Math.min(devicePixelRatio||1,1.25):Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt(2.6e6/(W*H)))); R.setPixelRatio(pr); R.setSize(W,H,false); comp.setPixelRatio(pr); comp.setSize(W,H);
+  let low=0, W=0, H=0;
+  function resize(){ W=innerWidth; H=innerHeight; const as=W/H, pr=low?Math.min(devicePixelRatio||1,low>1?.8:1.25):Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt(2.6e6/(W*H)))); R.setPixelRatio(pr); R.setSize(W,H,false); comp.setPixelRatio(pr); comp.setSize(W,H);
     const tv=Math.max(.35,.236/as); cam.fov=2*Math.atan(tv)*180/Math.PI; cam.aspect=as; cam.setViewOffset(W,H,0,H*(as<.8?.185:.1),W,H); cam.updateProjectionMatrix(); trU.px.value=H*pr/(2*tv)*.62; }
   addEventListener("resize",()=>{ if(on) resize(); });
 
@@ -159,7 +159,7 @@ export function create(base){
       else { bv.set(-s.side*1.4,2.6,3.4); shake=calm?0:.12; mood="save"; moodT=0; }
       s.res(); shot=null; }
   }
-  function frame(now){ if(!on) return; requestAnimationFrame(frame); const raw=Math.min(.05,(now-last)/1000||.016); last=now; slow=lerp(slow,slowTo,1-Math.exp(-raw*9)); const dt=raw*slow; time+=dt; moodT+=raw;
+  function frame(now){ if(!on) return; requestAnimationFrame(frame); const real=(now-last)/1000||.016, raw=Math.min(.1,real); last=now; slow=lerp(slow,slowTo,1-Math.exp(-raw*9)); const dt=raw*slow; time+=dt; moodT+=raw;
     prev.copy(ball.position); if(shot) stepShot(dt);
     if(free){ bv.y-=9.8*dt; ball.position.addScaledVector(bv,dt); if(ball.position.y<.2){ ball.position.y=.2; bv.y*=-.45; bv.x*=.8; bv.z*=.75; } if(mood==="goal"&&ball.position.z<-1.25&&ball.position.y<1.4){ ball.position.z=-1.25; bv.z=0; } }
     const mv=ball.position.distanceTo(prev); if(mv>0){ ball.rotation.x-=mv*2.6; ball.rotation.y+=mv*.8; } else ball.rotation.y+=dt*.25;
@@ -179,10 +179,11 @@ export function create(base){
     if(conf.visible){ confT+=raw; cp.forEach((c,i)=>{ c.v.y-=7.5*dt; c.v.multiplyScalar(1-1.3*dt); if(c.v.y<-1.4) c.v.y=-1.4; c.p.addScaledVector(c.v,dt); if(c.p.y<.02) c.p.y=.02; else c.r.addScaledVector(c.w,dt); M.position.copy(c.p); M.rotation.set(c.r.x,c.r.y,0); M.scale.setScalar(1); M.updateMatrix(); conf.setMatrixAt(i,M.matrix); }); conf.instanceMatrix.needsUpdate=true; if(confT>6) conf.visible=false; }
     zoom=lerp(zoom,zoomTo,1-Math.exp(-raw*3.2)); shake*=Math.exp(-raw*7); const sw=calm?0:1;
     cam.position.set(camAt.x+Math.sin(time*.4)*.16*sw+rnd(-shake,shake),camAt.y+Math.sin(time*.31)*.06*sw+rnd(-shake,shake),camAt.z-zoom*1.1); look.set(cam.position.x*.6,cam.position.y,0); cam.lookAt(look);
-    low?R.render(S,cam):comp.render(); perf(raw); }
-  let pf=0,pn=0; function perf(d){ if(low||document.hidden) return; pf+=d; pn++; if(pn===80){ if(pf/pn>1/24){ low=true; resize(); } pf=pn=0; } }
+    low?R.render(S,cam):comp.render(); perf(real); }
+  let pf=0,pn=0; /* slow device: drop the glow and pixels within ~2 s, then once more if that was not enough */
+  function perf(d){ if(low>1||document.hidden||d>1.5) return; pf+=d; pn++; if(pf>2){ if(pf/pn>1/24){ low=low?2:1; resize(); } pf=pn=0; } }
 
-  const api={canvas,onKick:null,reset,shoot,get low(){ return low; },
+  const api={canvas,onKick:null,reset,shoot,get low(){ return !!low; },
     ready:Promise.all([load("pano.webp").then(t=>{ crowdU.map.value=t; }),...["k_idle","k_dive","k_save","k_sad","b_ready","b_run","b_kick","b_joy","b_sad"].map(n=>load(n+".webp").then(t=>{ tx[n]=t; }))]).then(()=>{ reset(); Object.values(tx).forEach(t=>R.initTexture(t)); if(crowdU.map.value) R.initTexture(crowdU.map.value); }),
     show(){ if(on) return; on=true; canvas.classList.add("on"); resize(); last=performance.now(); requestAnimationFrame(frame); },
     hide(){ on=false; canvas.classList.remove("on"); }, burst(){ burst(); cheer=1; }};

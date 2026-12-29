@@ -98,7 +98,7 @@ window.makeVQ=function(H){
   function load3D(){
     if(d3wait) return d3wait;
     return d3wait=new Promise(res=>{
-      const s=document.createElement("script"); s.src="vq3d.js?v=1";
+      const s=document.createElement("script"); s.src="vq3d.js?v=2";
       s.onload=()=>{ try{ const d=window.VQ3D.create("vq/art/"); d.onKick=p=>{ thump(p); }; d.ready.then(()=>{ D3=d; res(d); },()=>{ d.canvas.remove(); res(null); }); }catch(e){ document.querySelectorAll("canvas.vq3d").forEach(c=>c.remove()); res(null); } };
       s.onerror=()=>res(null); document.head.appendChild(s);
     });
@@ -337,11 +337,11 @@ window.makeVQ=function(H){
   }
   const match=()=>stadium(match_), blitz=()=>stadium(blitz_);
   function match_(){
-    stop(); leaveHome("vq"); window.scrollTo(0,0); G={q:[...shuffle(W.filter(w=>lvl(w)<2)),...shuffle(W.filter(w=>lvl(w)>=2))],goals:0,saves:0,missed:[],joined:[],before:H.snapshot()};
+    stop(); leaveHome("vq"); window.scrollTo(0,0); G={q:[...shuffle(W.filter(w=>lvl(w)<2)),...shuffle(W.filter(w=>lvl(w)>=2))],goals:0,saves:0,missed:[],joined:[],before:H.snapshot(),trip0:P.trip.e};
     stage(); score(); whistle(); later(next,900);
   }
   function blitz_(){
-    stop(); leaveHome("vq"); window.scrollTo(0,0); G={blitz:true,q:shuffle(W),goals:0,saves:0,missed:[],joined:[],left:90,before:H.snapshot()};
+    stop(); leaveHome("vq"); window.scrollTo(0,0); G={blitz:true,q:shuffle(W),goals:0,saves:0,missed:[],joined:[],left:90,before:H.snapshot(),trip0:P.trip.e};
     stage(); score(); whistle();
     let last=performance.now(); const g=G;
     G.iv=setInterval(()=>{ const n=performance.now(); if(!document.hidden) g.left-=(n-last)/1000; last=n; const c=$("#clock"); if(!c) return clearInterval(g.iv);
@@ -352,12 +352,12 @@ window.makeVQ=function(H){
 
   /* ---------- full time ---------- */
   function result(o){
-    const g=G, rw=H.collectRewards(g.before); stop();
+    const g=G, rw=H.collectRewards(g.before), tp=P.trip.e-g.trip0; stop();
     window.scrollTo(0,0);
     app.innerHTML=topbar()+`<section class="vq-end"><img class="vq-hero" src="vq/art/${o.party||g.goals>g.saves?"b_joy":"b_sad"}.webp" alt="">
       <div class="vq-lbl">${o.label}</div><h1>${o.title}</h1><div class="final">${o.score}</div>
       ${o.stars!=null?`<div class="stars" aria-label="${o.stars} כוכבים">${"★".repeat(o.stars)+"☆".repeat(3-o.stars)}</div>`:""}
-      <p>${o.text}</p>${g.hot>=3||V().kmh?`<div class="vq-facts">${g.hot>=2?`<span><b>${g.hot}</b> ברצף</span>`:""}${V().kmh?`<span><b>${V().kmh}</b> קמ״ש, הבעיטה הכי חזקה שלך</span>`:""}</div>`:""}${rw.html}
+      <p>${o.text}</p>${tp||g.hot>=3||V().kmh?`<div class="vq-facts">${tp?`<span><b>+${tp}</b> נקודות לברצלונה</span>`:""}${g.hot>=2?`<span><b>${g.hot}</b> ברצף</span>`:""}${V().kmh?`<span><b>${V().kmh}</b> קמ״ש, הבעיטה הכי חזקה שלך</span>`:""}</div>`:""}${rw.html}
       ${g.joined.length?`<h3>קלפים חדשים</h3><div class="vq-new">${g.joined.map(w=>`<div>${pcard(w,lvl(w))}</div>`).join("")}</div>`:""}
       ${g.missed.length?`<h3>לחזור עליהן</h3><div class="vq-miss">${g.missed.map(w=>`<button data-k="${w.k}"><span class="en">${esc(w.en)}</span><b>${esc(w.he)}</b>${SPK}</button>`).join("")}</div>`:""}
       </section><button class="vqgo" id="again"><span>${o.again}</span></button><div class="vq-foot"><button class="ghost" id="quit">→ להרכב</button></div>`;
