@@ -31,6 +31,7 @@ window.makeTrip=function(H){
   const playDays=d=>{ let n=0; for(const x=new Date(new Date().setHours(0,0,0,0));x<d;x.setDate(x.getDate()+1)) if(x.getDay()!==6) n++; return n; };
   const pct=()=>{ const i=reached(); if(i>=STOPS.length) return 100; const a=i?STOPS[i-1].at:0; return (i+(T().e-a)/(STOPS[i].at-a))/STOPS.length*100; };
   const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SPK='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
   const COIN='<i class="coin" aria-hidden="true"></i>';
 
   function card(){
@@ -47,8 +48,8 @@ window.makeTrip=function(H){
     if(!d) return `חסרות עוד ${left} נקודות לכרטיס לדרבי.`;
     return `${Math.ceil(left/d)} נקודות ביום, בלי שבתות, וב־18 במרץ הכרטיס לדרבי שלך.`;
   }
-  function open(){
-    leaveHome("trip"); const i=reached(), fresh=i>(T().st||0), dd=days(GAME);
+  function open(quiet){
+    leaveHome("trip"); H.music.level(.4); const i=reached(), fresh=i>(T().st||0), dd=days(GAME);
     app.innerHTML=topbar()+`
     <section class="triphero"><div class="th-in"><small>יום ראשון · 18.4.2027 · קאמפ נואו</small><h1>ברצלונה נגד אספניול</h1><p>הדרבי של ברצלונה. אתה ואבא ביציע.</p></div>
       <div class="th-d"><b>${dd}</b><span>ימים למשחק</span></div></section>
@@ -56,6 +57,7 @@ window.makeTrip=function(H){
       <div class="way"><div class="tbar"><i style="width:${pct()}%"></i></div><div class="stops">${STOPS.map((s,k)=>`<div class="stop ${k<i?"on":""}"><i>${k<i?"✓":s.at}</i><span>${s.t}</span></div>`).join("")}</div></div>
       <p>${pace()}</p>
       <div class="today"><span>היום אספת ${T().d} מתוך ${H.cap}</span><div class="tbar"><i style="width:${T().d/H.cap*100}%"></i></div></div></section>
+    <button class="gd-btn" id="twhat">${SPK}<span>מה עושים כאן?</span></button>
     <button class="vqgo" id="tplay"><span>משחקים ואוספים נקודות</span></button>
     <section class="tripshop"><div class="tw-h"><h2>מה עושים שם?</h2><span class="purse">${COIN}<b>${purse()}</b></span></div>
       <p>קונים עכשיו בנקודות, ומקבלים בברצלונה. קנייה לא מחזירה אותך אחורה בדרך.</p>
@@ -63,12 +65,13 @@ window.makeTrip=function(H){
     <p class="tripnote">שעת המשחק עוד לא נקבעה. אם הליגה תזיז אותו לשבת, נבחר משחק אחר שלא בשבת. אבא מזמין את הטיסה והכרטיסים.</p>
     <div class="vq-foot"><button class="ghost" id="quit">→ חזרה לעמוד הראשי</button><button class="ghost" id="tsend">לשלוח לאבא ולגבות</button></div>`;
     bindMute(); window.scrollTo(0,0);
-    $("#quit").onclick=H.home; $("#tplay").onclick=()=>H.play(); $("#tsend").onclick=send;
+    $("#quit").onclick=H.home; $("#tplay").onclick=()=>H.play(); $("#tsend").onclick=send; $("#twhat").onclick=()=>H.guide.show("trip");
     app.querySelectorAll(".it").forEach(b=>b.onclick=()=>sheet(item(b.dataset.k)));
     if(fresh){ T().st=i; save(); const s=STOPS[i-1]; setTimeout(()=>party(`תחנה ${i} מתוך ${STOPS.length}`,s.t,s.d),350); }
+    else if(!quiet) H.guide.first("trip");
   }
   /* keep the scroll position when only the purse changes */
-  function redraw(){ const y=scrollY; open(); window.scrollTo(0,y); }
+  function redraw(){ const y=scrollY; open(true); window.scrollTo(0,y); }
 
   function dlg(html,cls){
     const d=document.createElement("dialog"); d.className="tdlg "+(cls||""); d.innerHTML=html; document.body.appendChild(d);
@@ -88,7 +91,7 @@ window.makeTrip=function(H){
 
   /* Progress lives in one browser. The link carries it in the #hash (never sent to a server) so nothing is lost. */
   async function send(){
-    const v=P.vq||{}, o={e:T().e,b:T().bag,s:T().st||0,g:P.goals,x:P.xp,u:P.unlocked,st:P.stars,w:v.w||{}};
+    const v=P.vq||{}, o={e:T().e,b:T().bag,s:T().st||0,g:P.goals,x:P.xp,u:P.unlocked,st:P.stars,w:v.w||{},sp:v.sp||{}};
     const url=location.href.split("#")[0]+"#trip="+btoa(JSON.stringify(o)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
     const bag=T().bag.map(k=>item(k)).filter(Boolean).map(s=>s.t).join(", ");
     const text=`אבא, אספתי ${T().e} מתוך ${GOAL} נקודות לברצלונה!${bag?`\nבמזוודה שלי: ${bag}.`:""}\nגיבוי של ההתקדמות (לשמור את ההודעה):`;
@@ -105,6 +108,7 @@ window.makeTrip=function(H){
       P.goals=Math.max(P.goals||0,num(o.g,1e6)); P.xp=Math.max(P.xp||0,num(o.x,1e6)); P.unlocked=Math.max(P.unlocked||1,Math.min(20,num(o.u,20)));
       const st=map(o.st,3); P.stars=P.stars||{}; Object.keys(st).forEach(k=>P.stars[k]=Math.max(P.stars[k]||0,st[k]));
       const v=P.vq||(P.vq={}), w=map(o.w,4); v.w=v.w||{}; Object.keys(w).forEach(k=>v.w[k]=Math.max(v.w[k]||0,w[k]));
+      const sp=map(o.sp,3); v.sp=v.sp||{}; Object.keys(sp).forEach(k=>v.sp[k]=Math.max(v.sp[k]||0,sp[k]));
       const t=T(); t.e=e; t.st=num(o.s,4); t.seen=(P.goals||0)+(P.xp||0); t.bag=(Array.isArray(o.b)?o.b:[]).filter((k,n,a)=>item(k)&&a.indexOf(k)===n);
       save(); d.close(); open(); };
   }

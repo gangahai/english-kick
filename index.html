@@ -366,14 +366,15 @@ body{direction:rtl}
 .wrow.ok{border-color:var(--good)}
 .wrow.ok .en::after{content:" ✓";color:var(--good)}
 </style>
-<link rel="stylesheet" href="vq.css?v=3">
+<link rel="stylesheet" href="vq.css?v=4">
 
 <div id="app"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="kitstripes" width="20" height="100" patternUnits="userSpaceOnUse"><rect width="10" height="100" style="fill:var(--kit-1)"/><rect x="10" width="10" height="100" style="fill:var(--kit-2)"/></pattern></defs></svg>
 <canvas id="fx"></canvas>
 
-<script src="vq.js?v=3"></script>
-<script src="trip.js?v=1"></script>
+<script src="guide.js?v=1"></script>
+<script src="vq.js?v=4"></script>
+<script src="trip.js?v=2"></script>
 <script src="content.js?v=3"></script>
 <script>
 (()=>{
@@ -513,47 +514,13 @@ function ctx(){ if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioCon
 function whistle(){ const a=ctx(); if(!a||muted) return; const o=a.createOscillator(), g=a.createGain(), l=a.createOscillator(), lg=a.createGain(); o.frequency.value=2300; l.frequency.value=28; lg.gain.value=180; l.connect(lg); lg.connect(o.frequency); o.connect(g); g.connect(a.destination); const t=a.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.12,t+.02); g.gain.setValueAtTime(.12,t+.35); g.gain.linearRampToValueAtTime(0,t+.45); o.start(t); l.start(t); o.stop(t+.5); l.stop(t+.5); }
 function crowd(on){ const a=ctx(); if(!a||muted) return; const len=a.sampleRate*(on?1.6:.35), b=a.createBuffer(1,len,a.sampleRate), d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; const s=a.createBufferSource(); s.buffer=b; const f=a.createBiquadFilter(); f.type="bandpass"; f.frequency.value=on?900:220; f.Q.value=.6; const g=a.createGain(); const t=a.currentTime; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(on?.35:.4,t+(on?.25:.02)); g.gain.exponentialRampToValueAtTime(.001,t+(on?1.6:.35)); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); }
 
-/* ---------- intro music: an original stadium tune, generated live (no audio files) ---------- */
+/* ---------- music and the spoken guide: guide.js ---------- */
 let VIEW="home";
-const MUS={on:false,timer:null,next:0,step:0,master:null};
-const EIGHTH=60/126/2;
-const MEL=[67,67,72,72,71,69,67,0, 64,67,69,67,64,62,60,0, 67,67,72,72,74,72,71,69, 67,0,72,0,67,0,0,0];
-const BASS=[48,48,43,43,45,45,41,43];
-const mtof=m=>440*Math.pow(2,(m-69)/12);
-let NB=null; function nbuf(){ if(!NB){ NB=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const d=NB.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } return NB; }
-function mBrass(t,m,dur){ const f=ac.createBiquadFilter(), g=ac.createGain(); f.type="lowpass"; f.frequency.setValueAtTime(900,t); f.frequency.linearRampToValueAtTime(2600,t+.05); f.frequency.linearRampToValueAtTime(1300,t+dur);
-  [-8,0,8].forEach(d=>{ const o=ac.createOscillator(); o.type="sawtooth"; o.frequency.value=mtof(m); o.detune.value=d; o.connect(f); o.start(t); o.stop(t+dur+.05); });
-  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.045,t+.03); g.gain.setValueAtTime(.045,t+dur*.7); g.gain.linearRampToValueAtTime(0,t+dur); f.connect(g); g.connect(MUS.master); }
-function mBass(t,m,dur){ const o=ac.createOscillator(), g=ac.createGain(); o.type="triangle"; o.frequency.value=mtof(m); g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); o.connect(g); g.connect(MUS.master); o.start(t); o.stop(t+dur); }
-function mKick(t){ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(45,t+.12); g.gain.setValueAtTime(.45,t); g.gain.exponentialRampToValueAtTime(.001,t+.18); o.connect(g); g.connect(MUS.master); o.start(t); o.stop(t+.2); }
-function mNoise(t,freq,q,vol,dur){ const s=ac.createBufferSource(); s.buffer=nbuf(); const f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq; f.Q.value=q; const g=ac.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); s.connect(f); f.connect(g); g.connect(MUS.master); s.start(t,Math.random()*.5,dur+.05); }
-function mSchedule(){
-  while(MUS.next<ac.currentTime+.25){
-    const i=MUS.step%32, t=MUS.next;
-    if(i%4===0) mKick(t);
-    if(i%4===2) mNoise(t,1500,.8,.22,.14);           // clap
-    if(i%2===1) mNoise(t,7000,1,.05,.04);            // hi-hat
-    if(i%2===0) mBass(t,BASS[Math.floor(i/4)%8],EIGHTH*1.8);
-    const m=MEL[i]; if(m){ let len=1; while(i+len<32&&MEL[i+len]===0&&len<3) len++; mBrass(t,m,EIGHTH*len*.95); }
-    if(i===28||i===30) mNoise(t,650,1.2,.35,.22);    // crowd "hey!"
-    MUS.step++; MUS.next+=EIGHTH;
-  }
-}
-function musicStart(){
-  if(MUS.on||muted||P.music===false||VIEW!=="home") return;
-  const a=ctx(); if(!a) return; if(a.state==="suspended") a.resume();
-  MUS.master=a.createGain(); MUS.master.gain.setValueAtTime(0,a.currentTime); MUS.master.gain.linearRampToValueAtTime(.85,a.currentTime+1.2); MUS.master.connect(a.destination);
-  MUS.on=true; MUS.step=0; MUS.next=a.currentTime+.08; MUS.timer=setInterval(mSchedule,60); mSchedule();
-  const b=$("#music"); if(b) b.classList.add("on");
-}
-function musicStop(){
-  if(!MUS.on) return; MUS.on=false; clearInterval(MUS.timer);
-  const g=MUS.master, t=ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+.5); setTimeout(()=>{ try{g.disconnect()}catch(e){} },700);
-  const b=$("#music"); if(b) b.classList.remove("on");
-}
-function leaveHome(v){ VIEW=v; musicStop(); }
-document.addEventListener("pointerdown",()=>{ if(VIEW==="home") setTimeout(()=>{ if(VIEW==="home") musicStart(); },0); });
-document.addEventListener("visibilitychange",()=>{ if(document.hidden) musicStop(); });
+const MUSIC=window.makeMusic({ctx,muted:()=>muted,on:()=>P.music!==false});
+const GUIDE=window.makeGuide({P,save,muted:()=>muted,music:MUSIC});
+function leaveHome(v){ VIEW=v; MUSIC.level(.2); }
+/* browsers allow sound only after the first touch */
+document.addEventListener("pointerdown",()=>setTimeout(MUSIC.refresh,0));
 
 /* ---------- views ---------- */
 const app=$("#app");
@@ -561,9 +528,10 @@ const TEAMS={ barca:{name:"ברצלונה", c1:"#1f53d6", c2:"#a50044"}, maccabi
 function applyTeam(){ document.body.dataset.team = P.team||"barca"; }
 
 function topbar(extra=""){
-  return `<div class="topbar"><div class="brand">ENGLISH <b>KICK</b></div><div class="row">${extra}<button class="iconbtn" id="mute" aria-label="${muted?"הפעל קול":"השתק"}">${muted?"🔇":"🔊"}</button></div></div>`;
+  return `<div class="topbar"><div class="brand">ENGLISH <b>KICK</b></div><div class="row">${extra}<button class="iconbtn ${P.music===false?"":"on"}" id="music" aria-label="${P.music===false?"להפעיל מוזיקה":"לכבות מוזיקה"}" title="מוזיקה">${P.music===false?"🔕":"🎵"}</button><button class="iconbtn" id="mute" aria-label="${muted?"הפעל קול":"השתק"}">${muted?"🔇":"🔊"}</button></div></div>`;
 }
-function bindMute(){ $("#mute").onclick=()=>{ muted=!muted; if(muted){ try{speechSynthesis.cancel()}catch(e){}; musicStop(); } const b=$("#mute"); b.textContent=muted?"🔇":"🔊"; b.setAttribute("aria-label",muted?"הפעל קול":"השתק"); }; }
+function bindMute(){ $("#mute").onclick=()=>{ muted=!muted; if(muted){ try{speechSynthesis.cancel()}catch(e){} } MUSIC.refresh(); const b=$("#mute"); b.textContent=muted?"🔇":"🔊"; b.setAttribute("aria-label",muted?"הפעל קול":"השתק"); };
+  $("#music").onclick=()=>{ P.music=P.music===false; save(); MUSIC.refresh(); const b=$("#music"), on=P.music!==false; b.textContent=on?"🎵":"🔕"; b.classList.toggle("on",on); b.setAttribute("aria-label",on?"לכבות מוזיקה":"להפעיל מוזיקה"); }; }
 const starStr = n => "★".repeat(n)+"☆".repeat(3-n);
 
 /* ---------- ranks & trophies ---------- */
@@ -604,13 +572,13 @@ function collectRewards(before){
 function home(){
   stopDrill();
   applyTeam();
-  VIEW="home";
+  VIEW="home"; MUSIC.level(.5);
   const pt=points(), r=rankOf(pt), nextR=RANKS[r+1];
   const prog = nextR ? (pt-RANKS[r][1])/(nextR[1]-RANKS[r][1]) : 1;
   const cur=Math.min(P.unlocked,STAGES.length)-1;
   const badgeCount=Object.keys(P.badges||{}).length;
   const other = (P.team||"barca")==="barca" ? "maccabi" : "barca";
-  app.innerHTML = topbar(`<button class="iconbtn" id="music" aria-label="מוזיקה" title="מוזיקה">${P.music===false?"🔕":"🎵"}</button><button class="iconbtn" id="report" aria-label="הדוח של אורחי" title="הדוח של אורחי">📊</button><button class="iconbtn" id="trophies" aria-label="ארון הגביעים">🏆<span class="badgecount">${badgeCount}</span></button>`) + `
+  app.innerHTML = topbar(`<button class="iconbtn" id="report" aria-label="הדוח של אורחי" title="הדוח של אורחי">📊</button><button class="iconbtn" id="trophies" aria-label="ארון הגביעים">🏆<span class="badgecount">${badgeCount}</span></button>`) + `
   ${VQ.card()}
   ${TRIP.card()}
   <section class="club">
@@ -643,8 +611,6 @@ function home(){
   bindMute();
   $("#trophies").onclick=trophies;
   $("#report").onclick=report;
-  $("#music").onclick=e=>{ e.stopPropagation(); if(MUS.on||P.music!==false){ P.music=false; musicStop(); } else { P.music=true; } save(); $("#music").textContent=P.music===false?"🔕":"🎵"; if(P.music!==false) musicStart(); };
-  if(MUS.on) $("#music").classList.add("on");
   $("#kit").onclick=()=>{ P.team=other; save(); home(); };
   $("#play").onclick=()=>startMatch(cur);
   VQ.bindCard(); TRIP.bindCard();
@@ -709,7 +675,9 @@ function report(){
 
 /* ---------- match ---------- */
 let M=null;
-function startMatch(i, st=STAGES[i]){
+const guideId=(i,st)=>i<0?"t_"+st.id:"s"+(i+1);
+function startMatch(i, st=STAGES[i]){ ctx(); GUIDE.first(guideId(i,st),()=>startMatch_(i,st)); }
+function startMatch_(i, st){ window.scrollTo(0,0);
   leaveHome("match");
   M={ i, st, n:st.n||SHOTS, test:i<0, queue:st.make(), idx:0, goals:0, saves:0, log:[], missed:[], busy:false, streak:0 };
   RB=snapshot();
@@ -735,9 +703,9 @@ function startMatch(i, st=STAGES[i]){
     <div class="lights"></div>
     <div class="flash" id="flash"><div class="box" id="flashbox"></div></div>
   </div>
-  <div class="matchfoot"><button class="ghost" id="quit">→ חזרה ללוח המשחקים</button><span class="ghost">${M.test?"מבדק":"מחזור "+(i+1)}: ${st.t}</span></div>`;
+  <div class="matchfoot"><button class="ghost" id="quit">→ יציאה</button><button class="ghost" id="what">מה עושים?</button><span class="ghost">${M.test?"מבדק":"מחזור "+(i+1)}: ${st.t}</span></div>`;
   bindMute();
-  $("#quit").onclick=home;
+  $("#quit").onclick=home; $("#what").onclick=()=>{ try{speechSynthesis.cancel()}catch(e){} GUIDE.show(guideId(i,st)); };
   crowdView=mountCrowd($("#stands"));
   nextShot();
 }
@@ -926,7 +894,7 @@ function openSheet(d){
   requestAnimationFrame(()=>el.classList.add("open"));
   const close=()=>{ el.classList.remove("open"); setTimeout(()=>el.remove(),250); };
   el.querySelector(".sheet-bg").onclick=close; el.querySelector("#sheetClose").onclick=close;
-  el.querySelectorAll(".sheet-lv").forEach(b=>b.onclick=()=>{ el.remove(); stopDrill(); ctx(); whistle(); d.start(+b.dataset.lv); });
+  el.querySelectorAll(".sheet-lv").forEach(b=>b.onclick=()=>{ el.remove(); stopDrill(); ctx(); GUIDE.first("d_"+d.id,()=>{ whistle(); d.start(+b.dataset.lv); }); });
 }
 function drillShell(d,lv,stats,inner){
   leaveHome("drill");
@@ -1100,8 +1068,8 @@ function startMemory(lv){
     drillEnd(d,lv,stars, stars===3?"זיכרון של קפטן!":"מצאת את כולם!", `מצאת ${pairs} זוגות ב-${m} ניסיונות.${stars<3?` ב-${pairs+3} ניסיונות או פחות מקבלים 3 כוכבים.`:""}`); }
 }
 
-const VQ=window.makeVQ({$,esc,shuffle,P,save,app,topbar,bindMute,leaveHome,mountCrowd,confetti,crowd,whistle,ctx,KEEPER,home,snapshot,collectRewards,muted:()=>muted});
-const TRIP=window.makeTrip({$,P,save,app,topbar,bindMute,leaveHome,confetti,ctx,home,cap:EK.TRIP_CAP,play:()=>VQ.open(),cheer:()=>crowd(true)});
+const VQ=window.makeVQ({$,esc,shuffle,P,save,app,topbar,bindMute,leaveHome,mountCrowd,confetti,crowd,whistle,ctx,KEEPER,home,snapshot,collectRewards,muted:()=>muted,music:MUSIC,guide:GUIDE});
+const TRIP=window.makeTrip({$,P,save,app,topbar,bindMute,leaveHome,confetti,ctx,home,cap:EK.TRIP_CAP,play:()=>VQ.open(),cheer:()=>crowd(true),music:MUSIC,guide:GUIDE});
 home(); TRIP.restore();
 })();
 </script>

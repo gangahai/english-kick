@@ -2,6 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Bungee&family=Rubik:wght@400;500;700&family=Secular+One&display=swap">
+<link rel="stylesheet" href="vq.css?v=4">
 <style>
 /* Layout: full-screen WebGL stadium; HTML HUD floats on top (scoreboard + question top, result bar bottom). Deliberately single dark theme: a night match. */
 :root{
@@ -86,6 +87,7 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:3px}
 .hello{color:var(--ink);font-family:var(--f-display);font-weight:400;font-size:22px}
 .perf{font-size:13px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .fps{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);inset-inline-end:max(16px,env(safe-area-inset-right,0px));font:12px/1 monospace;background:rgba(0,0,0,.7);color:#3ee07f;padding:5px 8px;border-radius:6px;direction:ltr;z-index:9}
+.hud-top,.overlay{direction:rtl}
 .loading{color:var(--muted);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -140,6 +142,7 @@ button:focus-visible{outline:3px solid var(--led);outline-offset:3px}
 </div>
 
 <script src="content.js?v=3"></script>
+<script src="guide.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
@@ -176,6 +179,9 @@ function whistle(){ const a=actx(); if(!a) return; const o=a.createOscillator(),
 function thump(){ const a=actx(); if(!a) return; const o=a.createOscillator(), g=a.createGain(), t=a.currentTime; o.frequency.setValueAtTime(160,t); o.frequency.exponentialRampToValueAtTime(50,t+.15); g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+.22); }
 function ambience(){ const a=actx(); if(!a||ambGain) return; const s=a.createBufferSource(); s.buffer=noiseBuf(3); s.loop=true; const f=a.createBiquadFilter(); f.type="bandpass"; f.frequency.value=420; f.Q.value=.5; ambGain=a.createGain(); ambGain.gain.value=.05; s.connect(f); f.connect(ambGain); ambGain.connect(a.destination); s.start(); }
 function swell(to,sec){ if(!ambGain||!ac) return; const t=ac.currentTime; ambGain.gain.cancelScheduledValues(t); ambGain.gain.setValueAtTime(ambGain.gain.value,t); ambGain.gain.linearRampToValueAtTime(to,t+sec); }
+
+const MUSIC=window.makeMusic({ctx:actx,muted:()=>muted,on:()=>EKP.music!==false}), GUIDE=window.makeGuide({P:EKP,save:EK.save,muted:()=>muted,music:MUSIC});
+MUSIC.level(.5); document.addEventListener("pointerdown",()=>setTimeout(MUSIC.refresh,0));
 
 /* ---------- renderer & scene ---------- */
 const canvas=$("#c");
@@ -672,12 +678,14 @@ canvas.addEventListener("pointermove",e=>{
 addEventListener("keydown",e=>{ if(phase==="aim"&&["1","2","3"].includes(e.key)) pick(+e.key-1); });
 $("#speak").onclick=()=>{ if(GAME==="keeper") return say(KG.target+"."); if(GAME==="pass") return say(PG.target.star[1]); if(Q&&Q.speak) say(Q.speak); };
 let GAME="penalty";
-function launch(m){ GAME=m; setMode(m); actx(); ambience(); whistle(); $("#start").hidden=true; $("#end").hidden=true; $("#hud").hidden=false;
+const gid=m=>m==="keeper"?"d_keeper":m==="pass"?"x_pass":"s"+curStage();
+function launch(m){ actx(); GUIDE.first(gid(m),()=>launch_(m)); }
+function launch_(m){ MUSIC.level(.2); GAME=m; setMode(m); actx(); ambience(); whistle(); $("#start").hidden=true; $("#end").hidden=true; $("#hud").hidden=false;
   document.body.dataset.team=team; $("#tname").textContent="אורחי"; $("#tcol").style.background=`linear-gradient(90deg,${TEAMS[team].k1} 50%,${TEAMS[team].k2} 50%)`;
   if(m==="penalty") startGame(); else if(m==="keeper") startKeeper(); else startPass(); }
 document.querySelectorAll(".m3").forEach(b=>b.onclick=()=>launch(b.dataset.mode));
 $("#again").onclick=()=>launch(GAME);
-$("#menu").onclick=()=>{ phase="intro"; setMode("intro"); $("#end").hidden=true; $("#start").hidden=false; $("#penSub").textContent=`שאלות ממחזור ${curStage()}: ${EK.STAGES[curStage()-1].t}`; };
+$("#menu").onclick=()=>{ MUSIC.level(.5); phase="intro"; setMode("intro"); $("#end").hidden=true; $("#start").hidden=false; $("#penSub").textContent=`שאלות ממחזור ${curStage()}: ${EK.STAGES[curStage()-1].t}`; };
 $("#penSub").textContent=`שאלות ממחזור ${curStage()}: ${EK.STAGES[curStage()-1].t}`;
 function chips(){ $("#chips").innerHTML=Object.entries(TEAMS).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${team===k}"><i style="background:linear-gradient(90deg,${v.k1} 50%,${v.k2} 50%)"></i>${v.name}</button>`).join("");
   $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{ team=b.dataset.t; EKP.team=team; EK.save(); striker.kitMat.map.dispose(); striker.kitMat.map=stripeTex(); striker.kitMat.needsUpdate=true; mates.forEach(m=>{ m.kitMat.map=stripeTex(); m.kitMat.needsUpdate=true; }); banner.material.map.dispose(); banner.material.map=bannerTex(); banner.material.needsUpdate=true; colorCrowd(); chips(); }); }

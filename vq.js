@@ -45,6 +45,8 @@ window.makeVQ=function(H){
   const micOn=()=>!!SR&&V().mic!==false;
   const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const LV=.16; /* music under a match */
+  const guideFor=id=>id==="match"&&!micOn()?"tap":id;
   /* ---------- audio: recorded clips, one at a time ---------- */
   let run=0, G=null, clip=null, rec=null, timers=[];
   const later=(f,ms)=>{ const r=run; timers.push(setTimeout(()=>{ if(r===run) f(); },ms)); };
@@ -54,7 +56,7 @@ window.makeVQ=function(H){
     if(H.muted()) return Promise.resolve();
     return new Promise(res=>{
       const a=cache[id]||(cache[id]=new Audio("vq/"+id+".mp3")); clip=a;
-      let done=false; const fin=()=>{ if(!done){ done=true; res(); } };
+      let done=false; H.music.duck(true); const fin=()=>{ if(!done){ done=true; H.music.duck(false); res(); } };
       a.onended=fin; a.onerror=fin; a.onpause=fin;
       try{ a.currentTime=0; }catch(e){}
       const p=a.play(); if(p&&p.catch) p.catch(fin);
@@ -64,7 +66,7 @@ window.makeVQ=function(H){
   function stop(){
     run++; timers.forEach(clearTimeout); timers=[];
     if(G){ clearInterval(G.iv); G=null; }
-    show3D(false); ambience(false); document.querySelectorAll(".vq-reveal,.vq-load").forEach(e=>e.remove());
+    H.guide.hush(); document.body.classList.remove("aim"); show3D(false); ambience(false); document.querySelectorAll(".vq-reveal,.vq-load").forEach(e=>e.remove());
     if(clip){ try{ clip.pause(); }catch(e){} clip=null; }
     killRec();
   }
@@ -98,7 +100,7 @@ window.makeVQ=function(H){
   function load3D(){
     if(d3wait) return d3wait;
     return d3wait=new Promise(res=>{
-      const s=document.createElement("script"); s.src="vq3d.js?v=2";
+      const s=document.createElement("script"); s.src="vq3d.js?v=3";
       s.onload=()=>{ try{ const d=window.VQ3D.create("vq/art/"); d.onKick=p=>{ thump(p); }; d.ready.then(()=>{ D3=d; res(d); },()=>{ d.canvas.remove(); res(null); }); }catch(e){ document.querySelectorAll("canvas.vq3d").forEach(c=>c.remove()); res(null); } };
       s.onerror=()=>res(null); document.head.appendChild(s);
     });
@@ -120,13 +122,13 @@ window.makeVQ=function(H){
     return `<section class="vqcard"><div class="vqart" aria-hidden="true"></div>
       <div class="vqc-h"><div><small>המבחן הבא · 11 מילים</small><h2>ברצלונה של אורחי</h2></div><div class="vqc-n"><b>${n}/11</b><span>בהרכב</span></div></div>
       <p>${n>=11?(golds()<11?`ההרכב מלא. ${golds()} מתוך 11 קלפים כבר מוזהבים.`:"כל 11 הקלפים מוזהבים. אתה אגדה."):"שומעים מילה באנגלית, אומרים בקול את הפירוש בעברית, ומבקיעים לברצלונה."}</p>
-      <button class="vqgo" id="vqopen">${MIC}<span>${n?"ממשיכים לשחק":"יוצאים למגרש"}</span></button></section>`;
+      <button class="vqgo" id="vqopen">${MIC}<span>${n?"ממשיכים לשחק":"יוצאים למגרש"}</span></button><button class="gd-btn" id="vqhow">${SPK}<span>מה עושים כאן?</span></button></section>`;
   }
-  const bindCard=()=>{ const b=$("#vqopen"); if(b) b.onclick=()=>{ ctx(); open(); }; };
+  const bindCard=()=>{ const b=$("#vqopen"); if(b) b.onclick=()=>{ ctx(); open(); }; const h=$("#vqhow"); if(h) h.onclick=()=>{ ctx(); H.guide.show("home"); }; };
 
   /* ---------- the squad ---------- */
   function open(){
-    stop(); leaveHome("vq"); window.scrollTo(0,0); load3D();
+    stop(); leaveHome("vq"); H.music.level(.4); window.scrollTo(0,0); load3D();
     const n=inTeam(), v=V();
     app.innerHTML=topbar()+`
     <div class="vq-head"><div><h1>ברצלונה של אורחי</h1><p>${n>=11?(golds()<11?`ההרכב מלא! עכשיו הופכים כל קלף לזהב: 4 תשובות נכונות ברצף. ${golds()}/11`:"כל הקלפים מוזהבים. מוכן למבחן!"):n?`${n===10?"עוד מילה אחת":`עוד ${11-n} מילים`} וההרכב של ברצלונה מלא.`:"כל מילה היא שחקן של ברצלונה. ענה עליה נכון פעמיים ברצף, והוא עולה למגרש."}</p></div><div class="vqc-n"><b>${n}/11</b><span>בהרכב</span></div></div>
@@ -135,7 +137,9 @@ window.makeVQ=function(H){
       ${W.map(w=>`<button class="vq-p l${lvl(w)}" data-k="${w.k}" style="left:${w.x}%;top:${w.y}%" aria-label="${esc(w.en)}, ${["עוד לא בהרכב","חצי דרך","בהרכב","קלף זהב"][lvl(w)]}">${pcard(w,lvl(w))}</button>`).join("")}
     </div>
     <div class="vq-key"><span><i class="k0"></i>על הספסל</span><span><i class="k1"></i>תשובה אחת נכונה</span><span><i class="k2"></i>בהרכב</span><span><i class="k3"></i>קלף זהב</span></div>
+    <button class="gd-btn" id="vqwhat">${SPK}<span>מה עושים כאן?</span></button>
     <button class="vqgo" id="vqplay">${micOn()?MIC:""}<span>למשחק</span></button>
+    <button class="sp-tile" id="vqspell"><span><small>משחק חדש</small><b>קליעה למטרה</b><em>שוברים את האותיות לפי הסדר, ולומדים לכתוב את המילים</em></span><i>${canSpell()}/11</i></button>
     <div class="vq-two">
       <button id="vqlearn"><b>היכרות</b><small>שומעים ולומדים את המילים</small></button>
       <button id="vqblitz"><b>90 שניות</b><small>${v.rec?`השיא שלך: ${v.rec} גולים`:"כמה גולים תספיק?"}</small></button>
@@ -143,16 +147,19 @@ window.makeVQ=function(H){
     <div class="vq-foot"><button class="ghost" id="quit">→ חזרה לעמוד הראשי</button>${SR?`<button class="ghost" id="vqmode">${micOn()?"לשחק בלי מיקרופון":"לשחק עם מיקרופון"}</button>`:""}</div>`;
     bindMute();
     $("#quit").onclick=()=>{ stop(); H.home(); };
-    $("#vqplay").onclick=()=>{ ctx(); match(); };
+    $("#vqplay").onclick=()=>{ ctx(); H.guide.first(guideFor("match"),match); };
     $("#vqlearn").onclick=()=>learn(0);
-    $("#vqblitz").onclick=()=>{ ctx(); blitz(); };
+    $("#vqblitz").onclick=()=>{ ctx(); H.guide.first("blitz",blitz); };
+    $("#vqspell").onclick=()=>{ ctx(); H.guide.first("spell",spell); };
+    $("#vqwhat").onclick=()=>{ ctx(); H.guide.show("squad"); };
+    H.guide.first("squad");
     const m=$("#vqmode"); if(m) m.onclick=()=>{ V().mic=!micOn(); save(); open(); };
     app.querySelectorAll(".vq-p").forEach(b=>b.onclick=()=>learn(W.findIndex(w=>w.k===b.dataset.k)));
   }
 
   /* ---------- learn: one word at a time, meaning hidden until he guesses ---------- */
   function learn(i){
-    stop(); leaveHome("vq"); window.scrollTo(0,0);
+    stop(); leaveHome("vq"); H.music.level(LV); window.scrollTo(0,0);
     const w=W[i], st=lvl(w);
     app.innerHTML=topbar()+`
     <div class="vq-steps" aria-label="מילה ${i+1} מתוך 11">${W.map((x,k)=>`<i class="${k===i?"now":k<i?"was":""}"></i>`).join("")}</div>
@@ -170,7 +177,7 @@ window.makeVQ=function(H){
     $("#next").onclick=()=>i<W.length-1?learn(i+1):match();
     const pv=$("#prev"); if(pv) pv.onclick=()=>learn(i-1);
     $("#quit").onclick=open;
-    later(()=>play("en_"+w.k),300);
+    const hear=()=>later(()=>play("en_"+w.k),300); if(i===0&&!(P.gd&&P.gd.learn>=2)) H.guide.show("learn",hear); else hear();
   }
 
   /* ---------- the pitch, shared by the match and the 90 seconds ---------- */
@@ -184,16 +191,17 @@ window.makeVQ=function(H){
       <div class="bshadow" id="bshadow"></div><div class="ball ready" id="ball"></div><div class="lights"></div>
       <div class="flash" id="flash"><div class="box" id="flashbox"></div></div></div>`}
     <div class="vq-panel" id="panel"></div>
-    <div class="vq-foot"><button class="ghost" id="quit">→ יציאה</button><button class="ghost" id="hint">רמז: משפט</button></div>`;
+    <div class="vq-foot"><button class="ghost" id="quit">→ יציאה</button><button class="ghost" id="what">מה עושים?</button><button class="ghost" id="hint">רמז: משפט</button></div>`;
     bindMute();
-    $("#quit").onclick=open;
+    $("#quit").onclick=open; H.music.level(LV);
+    $("#what").onclick=()=>{ if(!G||G.busy||!G.w) return; const g=G, r=run; killRec(); micState("idle"); if(clip){ try{ clip.pause(); }catch(e){} } g.paused=true; H.guide.show(G.blitz?"blitz":G.choice?"tap":"match",null,()=>{ g.paused=false; if(r===run&&G===g&&!g.busy) ask(true); }); };
     $("#qword").onclick=()=>{ if(G&&!G.busy) ask(true); };
     $("#hint").onclick=async()=>{ if(!G||G.busy) return; const w=G.w, r=run; killRec(); micState("idle"); say(`<span class="en">${esc(w.s)}</span>`,"hintline"); await play("s_"+w.k); if(r===run&&G&&G.w===w&&!G.busy&&!G.choice) listen(); };
     if(!G.d3) G.cr=mountCrowd($("#stands"));
   }
   const score=()=>{ $("#score").textContent=`${G.goals} - ${G.saves}`; };
   const say=(html,cls)=>{ const e=$("#vqmsg"); if(e){ e.innerHTML=html; e.className="vq-msg "+(cls||""); } };
-  function micState(s){ const b=$("#mic"); if(b){ b.className="vq-mic "+s; b.setAttribute("aria-label",s==="on"?"מקשיב":"לחץ ודבר"); } }
+  function micState(s){ H.music.level(s==="on"?0:LV); const b=$("#mic"); if(b){ b.className="vq-mic "+s; b.setAttribute("aria-label",s==="on"?"מקשיב":"לחץ ודבר"); } }
 
   function panelMic(){
     G.choice=false;
@@ -222,13 +230,13 @@ window.makeVQ=function(H){
       micOn()&&!G.noMic?panelMic():panelChoice();
     } else if(!G.choice) micState("idle");
     if(!G.blitz||again) await play("en_"+w.k);
-    if(r!==run||!G||G.w!==w||G.busy||G.choice) return;
+    if(r!==run||!G||G.w!==w||G.busy||G.choice||G.paused) return;
     listen();
   }
 
   /* one recognition session per try. An interim result that already contains the answer scores at once. */
   function listen(){
-    if(!G||G.busy||G.choice||rec) return;
+    if(!G||G.busy||G.choice||G.paused||rec) return;
     const w=G.w; let R;
     try{ R=new SR(); }catch(e){ G.noMic=true; return panelChoice(); }
     rec=R; R.lang="he-IL"; R.interimResults=true; R.maxAlternatives=5; R.continuous=false;
@@ -249,10 +257,11 @@ window.makeVQ=function(H){
       const heard=finals||(live?[live]:[]), v=judge(heard,w,true);
       if(v==="wrong"||v==="idk") return resolve(false,v==="wrong"?live.trim():"");
       G.tries++;
-      if(v==="none"){ if(G.tries===1){ say("מקשיב… אמור את הפירוש בעברית"); return later(()=>{ if(G&&G.w===w) listen(); },250); } G.tries=1; return say("לא שמעתי. לחץ על המיקרופון ואמור את התשובה","warn"); }
-      if(G.tries>=2+(v==="near"?1:0)) return panelChoice(`שמעתי ״${esc(live.trim())}״. בוא נבדוק בלחיצה:`);
+      if(v==="none"){ if(G.tries===1){ say("מקשיב… אמור את הפירוש בעברית"); return later(()=>{ if(G&&G.w===w) listen(); },250); } G.tries=1; play("h_say"); return say("לא שמעתי. לחץ על המיקרופון ואמור את הפירוש בעברית","warn"); }
+      if(G.tries>=2+(v==="near"?1:0)) { play("h_pick"); return panelChoice(`שמעתי ״${esc(live.trim())}״. עכשיו לחץ על הפירוש הנכון:`); }
       say(v==="near"?`״${esc(live.trim())}״ זה קרוב. יש מילה מדויקת יותר?`:`שמעתי ״${esc(live.trim())}״. נסה שוב`,"warn");
-      later(()=>{ if(G&&G.w===w) listen(); },v==="near"?900:600);
+      const r=run; if(v==="near") later(()=>{ if(G&&G.w===w) listen(); },900);
+      else play("h_again").then(()=>{ if(r===run&&G&&G.w===w) listen(); });
     };
     try{ R.start(); micState("on"); }catch(e){ rec=null; micState("idle"); say("לחץ על המיקרופון ואמור את התשובה"); }
   }
@@ -335,7 +344,7 @@ window.makeVQ=function(H){
     const r=run, e=document.createElement("div"); e.className="vq-load"; e.innerHTML=`<b>נכנסים לאצטדיון</b><i><u></u></i>`; document.body.appendChild(e);
     await Promise.race([load3D(),new Promise(x=>setTimeout(x,15000))]); e.remove(); if(r===run) go();
   }
-  const match=()=>stadium(match_), blitz=()=>stadium(blitz_);
+  const match=()=>stadium(match_), blitz=()=>stadium(blitz_), spell=()=>stadium(spell_);
   function match_(){
     stop(); leaveHome("vq"); window.scrollTo(0,0); G={q:[...shuffle(W.filter(w=>lvl(w)<2)),...shuffle(W.filter(w=>lvl(w)>=2))],goals:0,saves:0,missed:[],joined:[],before:H.snapshot(),trip0:P.trip.e};
     stage(); score(); whistle(); later(next,900);
@@ -344,15 +353,82 @@ window.makeVQ=function(H){
     stop(); leaveHome("vq"); window.scrollTo(0,0); G={blitz:true,q:shuffle(W),goals:0,saves:0,missed:[],joined:[],left:90,before:H.snapshot(),trip0:P.trip.e};
     stage(); score(); whistle();
     let last=performance.now(); const g=G;
-    G.iv=setInterval(()=>{ const n=performance.now(); if(!document.hidden) g.left-=(n-last)/1000; last=n; const c=$("#clock"); if(!c) return clearInterval(g.iv);
+    G.iv=setInterval(()=>{ const n=performance.now(); if(!document.hidden&&!g.paused) g.left-=(n-last)/1000; last=n; const c=$("#clock"); if(!c) return clearInterval(g.iv);
       c.textContent=Math.max(0,Math.ceil(g.left)); $("#tbar").style.transform=`scaleX(${Math.max(0,g.left/90)})`; c.classList.toggle("hot",g.left<=10);
       if(g.left<=0){ clearInterval(g.iv); if(!g.busy) blitzEnd(); } },200);
     later(next,600);
   }
 
+  /* ---------- target practice: see the word, it vanishes, rebuild it by smashing the letters in order ----------
+     v.sp[word]: 0 = three letters go missing, 1 = most of them, 2 = the whole word from memory, 3 = he can spell it */
+  const WORDS_IN_SPELL=6, spl=w=>(V().sp||{})[w.k]||0;
+  function canSpell(){ return W.filter(w=>spl(w)>=3).length; }
+  function glass(i){ const f=[523,587,659,784,880,988,1047,1175,1319,1568][Math.min(9,i)]; tone(f,0,.32,.16); tone(f*2,.02,.4,.07,"sine"); for(let k=0;k<6;k++) tone(2600+Math.random()*3600,k*.022,.09,.035,"square"); }
+  function spell_(){
+    stop(); leaveHome("vq"); window.scrollTo(0,0);
+    G={spell:true,q:shuffle(W).sort((a,b)=>Math.min(3,spl(a))-Math.min(3,spl(b))).slice(0,WORDS_IN_SPELL),goals:0,saves:0,missed:[],joined:[],learned:[],before:H.snapshot(),trip0:P.trip.e,n:0,busy:true};
+    G.q=shuffle(G.q); G.all=[...G.q]; G.d3=!!D3; G.streak=G.hot=0; show3D(true); ambience(true); if(D3) D3.range([]); document.body.classList.add("aim"); H.music.level(.3);
+    app.innerHTML=topbar()+`
+    <div class="board"><div class="side"><i style="background:linear-gradient(90deg,#1c4fc4 50%,#a3123f 50%)"></i><span>ברצלונה</span></div><div class="score" id="score">0</div><div class="side"><span id="spn"></span></div></div>
+    <div class="vq-line" id="line">${G.all.map(w=>`<i data-k="${w.k}"></i>`).join("")}</div>
+    <div class="vq-air sp-air"><div class="sp-sign" id="spsign"></div><div class="flash" id="flash"><div class="box" id="flashbox"></div></div></div>
+    <div class="sp-plates ${G.d3?"":"flat"}" id="plates"></div>
+    <div class="vq-foot"><button class="ghost" id="quit">→ יציאה</button><button class="ghost" id="what">מה עושים?</button><button class="ghost" id="peek">להראות את המילה</button></div>`;
+    bindMute(); $("#quit").onclick=open; whistle();
+    $("#what").onclick=()=>{ if(G) H.guide.show("spell"); };
+    $("#peek").onclick=()=>{ if(!G||G.busy) return; G.err++; peek(1400); };
+    later(nextSpell,700);
+  }
+  const slots=show=>{ const s=$("#spslots"), g=G; if(!s) return; [...s.children].forEach((e,i)=>{ const b=g.blanks.indexOf(i), open=b<0||b<g.pos||show; e.textContent=open?g.w.k[i]:""; e.className=(b<0?"given":b<g.pos?"got":show?"ghosted":"empty")+(b===g.pos&&!show?" now":""); }); };
+  function peek(ms){ const g=G, w=g.w; g.busy=true; $("#plates").classList.add("wait"); slots(true); later(()=>{ if(G===g&&g.w===w){ slots(false); g.busy=false; $("#plates").classList.remove("wait"); } },ms); }
+  function nextSpell(){
+    if(!G) return; const g=G; if(!g.q.length) return spellEnd();
+    const w=g.w=g.q.shift(), L=[...w.k], s=spl(w), n=L.length; g.n++; g.pos=0; g.err=0; g.want=null; g.flying=false;
+    const k=s>=2?n:s===1?Math.ceil(n*.65):Math.min(3,Math.ceil(n*.5)); g.blanks=shuffle(L.map((_,i)=>i)).slice(0,k).sort((a,b)=>a-b);
+    const need=g.blanks.map(i=>L[i]), size=need.length<=4?6:need.length<=6?8:10, spare=shuffle([..."aeioubdghklmnpstyc"].filter(c=>!L.includes(c)));
+    g.let=shuffle([...need,...spare.slice(0,Math.max(0,size-need.length))]); g.gone=g.let.map(()=>false);
+    $("#spn").textContent=`מילה ${g.n} מתוך ${g.all.length}`; $("#flash").classList.remove("show"); $("#line").querySelectorAll("i").forEach(i=>i.classList.toggle("now",i.dataset.k===w.k));
+    const sg=$("#spsign"); sg.classList.remove("in"); void sg.offsetWidth;
+    sg.innerHTML=`<button class="sp-w" id="sphear" aria-label="לשמוע שוב"><img src="vq/art/c_${w.k}.webp" alt=""><b>${esc(w.he)}</b>${SPK}</button><div class="sp-slots en" id="spslots" style="--n:${n}" aria-label="המילה באנגלית">${L.map(()=>"<i></i>").join("")}</div>`; sg.classList.add("in");
+    $("#sphear").onclick=()=>play("en_"+w.k);
+    const r=run, box=$("#plates"); if(g.d3) D3.range(g.let);
+    box.innerHTML=g.let.map((c,i)=>`<button class="en" data-i="${i}" aria-label="האות ${c}">${c}</button>`).join(""); box.querySelectorAll("button").forEach(b=>b.onclick=()=>tapLetter(+b.dataset.i));
+    place(); later(place,650); later(place,1500);
+    g.busy=true; box.classList.add("wait"); slots(s<2);
+    play("en_"+w.k).then(()=>{ if(r!==run||G!==g) return; if(s<2) peek(s?500:1100); else { g.busy=false; box.classList.remove("wait"); slots(false); } });
+  }
+  /* clear buttons sit exactly on the 3D letters: easy to tap, and they work with a keyboard too */
+  function place(){ if(!G||!G.spell||!G.d3) return; $("#plates").querySelectorAll("button").forEach((b,i)=>{ const p=D3.where(i); b.style.cssText=`left:${p.x}px;top:${p.y}px;width:${p.r*2.16}px;height:${p.r*2.16}px`; }); }
+  addEventListener("resize",()=>setTimeout(place,120));
+  async function tapLetter(i){
+    const g=G, r=run; if(!g||!g.spell||g.busy||g.gone[i]) return; if(g.flying){ g.want=i; return; }
+    const need=g.w.k[g.blanks[g.pos]], good=g.let[i]===need, last=good&&g.pos===g.blanks.length-1, b=$("#plates").children[i];
+    g.flying=true; if(good) g.gone[i]=true;
+    if(g.d3) await D3.hit(i,good,last); else { thump(.4); await new Promise(x=>setTimeout(x,140)); }
+    if(r!==run||G!==g) return; g.flying=false;
+    if(good){ b.classList.add("gone"); b.disabled=true; b.classList.remove("hint"); glass(g.pos); g.pos++; slots(false); if(navigator.vibrate) try{ navigator.vibrate(18); }catch(e){}
+      if(last) return spelled(); }
+    else { g.err++; g.want=null; tone(150,0,.22,.3,"sawtooth",80); const s=$("#spslots"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
+      const h=g.let.findIndex((c,k)=>c===need&&!g.gone[k]); if(g.d3) D3.hint(h); $("#plates").children[h].classList.add("hint"); }
+    if(g.want!=null){ const n=g.want; g.want=null; tapLetter(n); }
+  }
+  async function spelled(){
+    const g=G, r=run, w=g.w, v=V(), was=spl(w), clean=g.err<=1; g.busy=true; g.goals++; P.goals++; v.sp=v.sp||{};
+    if(clean) v.sp[w.k]=Math.min(3,was+1); else { g.saves++; g.missed.push(w); } if(g.err===0) g.hot=++g.streak; else g.streak=0;
+    if(clean&&was<3&&spl(w)>=3) g.learned.push(w); save();
+    $("#score").textContent=g.goals; $(`#line i[data-k="${w.k}"]`).classList.add("g"); $("#spslots").classList.add("done"); crowd(true); sparkle(); if(!g.d3&&!calm) confetti(innerWidth/2,innerHeight*.4);
+    $("#flashbox").innerHTML=`<div class="big g">GOAL!</div><div class="vq-pair"><span class="en">${esc(w.k)}</span><b>${esc(w.he)}</b></div>${g.learned.includes(w)?`<div class="vq-heard">את המילה הזאת אתה כבר כותב לבד!</div>`:""}`; $("#flash").classList.add("show");
+    const wait=ms=>new Promise(x=>setTimeout(x,ms)); await wait(500); if(r!==run) return; await play("en_"+w.k); if(r!==run) return; await play("he_"+w.k); await wait(350); if(r===run&&G===g) nextSpell();
+  }
+  function spellEnd(){
+    const bad=G.saves, stars=bad===0?3:bad<=2?2:1, n=canSpell(); P.xp=(P.xp||0)+stars*2; save(); whistle();
+    result({label:"סוף האימון",title:stars===3?"צלף של ברצלונה!":"אימון טוב!",score:`${G.goals}/${G.all.length}`,stars,
+      text:n>=11?"אתה כותב את כל 11 המילים לבד. אלוף!":n?`${n===1?"מילה אחת":n+" מילים"} מתוך 11 אתה כבר כותב לבד. בכל משחק נעלמות יותר אותיות.`:"בכל משחק נעלמות יותר אותיות, עד שתכתוב את כל המילה לבד.",again:"עוד אימון",go:spell,party:true});
+  }
+
   /* ---------- full time ---------- */
   function result(o){
-    const g=G, rw=H.collectRewards(g.before), tp=P.trip.e-g.trip0; stop();
+    const g=G, rw=H.collectRewards(g.before), tp=P.trip.e-g.trip0; stop(); H.music.level(.4);
     window.scrollTo(0,0);
     app.innerHTML=topbar()+`<section class="vq-end"><img class="vq-hero" src="vq/art/${o.party||g.goals>g.saves?"b_joy":"b_sad"}.webp" alt="">
       <div class="vq-lbl">${o.label}</div><h1>${o.title}</h1><div class="final">${o.score}</div>
@@ -378,6 +454,6 @@ window.makeVQ=function(H){
     result({label:"נגמר הזמן",title:best&&g?"שיא חדש!":"עוד ניסיון לשיא?",score:String(g),text:best?(old?`השיא הקודם היה ${old}.`:"זה השיא הראשון שלך. עכשיו לשבור אותו."):`השיא שלך: ${v.rec} גולים.`,again:"לשבור את השיא",go:blitz,party:best&&g>0});
   }
 
-  return {card,bindCard,open,stop,_t:{judge,W,BY,get d3(){ return D3; }}};
+  return {card,bindCard,open,stop,_t:{judge,W,BY,get d3(){ return D3; },get g(){ return G; }}};
 };
 })();
