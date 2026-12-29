@@ -366,11 +366,13 @@ body{direction:rtl}
 .wrow.ok{border-color:var(--good)}
 .wrow.ok .en::after{content:" ✓";color:var(--good)}
 </style>
+<link rel="stylesheet" href="vq.css?v=1">
 
 <div id="app"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="kitstripes" width="20" height="100" patternUnits="userSpaceOnUse"><rect width="10" height="100" style="fill:var(--kit-1)"/><rect x="10" width="10" height="100" style="fill:var(--kit-2)"/></pattern></defs></svg>
 <canvas id="fx"></canvas>
 
+<script src="vq.js?v=1"></script>
 <script src="content.js"></script>
 <script>
 (()=>{
@@ -608,6 +610,7 @@ function home(){
   const badgeCount=Object.keys(P.badges||{}).length;
   const other = (P.team||"barca")==="barca" ? "maccabi" : "barca";
   app.innerHTML = topbar(`<button class="iconbtn" id="music" aria-label="מוזיקה" title="מוזיקה">${P.music===false?"🔕":"🎵"}</button><button class="iconbtn" id="report" aria-label="הדוח של אורחי" title="הדוח של אורחי">📊</button><button class="iconbtn" id="trophies" aria-label="ארון הגביעים">🏆<span class="badgecount">${badgeCount}</span></button>`) + `
+  ${VQ.card()}
   <section class="club">
     <canvas class="herocrowd" id="herocrowd"></canvas>
     <button class="iconbtn kitbtn" id="kit" aria-label="לעבור לצבעים של ${TEAMS[other].name}" title="לעבור לצבעים של ${TEAMS[other].name}">${SHIRT}</button>
@@ -619,7 +622,7 @@ function home(){
     </div>
   </section>
   <section class="exam"><div class="exam-in">
-    <div class="exam-h"><div class="rank-txt"><div class="rk-l">ביום חמישי · עמוד 10 בספר</div><div class="rk-n">המבדק של אורחי</div></div><div class="ready"><b>${sure()}/${TW.length}</b><span>מילים בטוחות</span></div></div>
+    <div class="exam-h"><div class="rank-txt"><div class="rk-l">חזרה · עמוד 10 בספר</div><div class="rk-n">המבדק הקודם</div></div><div class="ready"><b>${sure()}/${TW.length}</b><span>מילים בטוחות</span></div></div>
     <div class="xp"><i style="width:${Math.max(3,Math.round(sure()/TW.length*100))}%"></i></div>
     <div class="xp-l">מילה נחשבת בטוחה אחרי שתי תשובות נכונות ברצף. צריך לדעת מה כל מילה אומרת ולאיזו קבוצה היא שייכת.</div>
     <div class="modes">${TEST.map((m,k)=>`<button class="mode ${m.full?"full":""}" data-test="${k}"><b>${m.t}</b><span>${m.s}</span><span class="st">${starStr(P.best["test_"+m.id]||0)}</span></button>`).join("")}</div>
@@ -642,6 +645,7 @@ function home(){
   if(MUS.on) $("#music").classList.add("on");
   $("#kit").onclick=()=>{ P.team=other; save(); home(); };
   $("#play").onclick=()=>startMatch(cur);
+  VQ.bindCard();
   app.querySelectorAll(".mode").forEach(b=>b.onclick=()=>startMatch(-1, TEST[+b.dataset.test]));
   $("#wtable").onclick=wordTable;
   app.querySelectorAll(".pnode").forEach(b=>b.onclick=()=>startMatch(+b.dataset.stage));
@@ -1094,6 +1098,7 @@ function startMemory(lv){
     drillEnd(d,lv,stars, stars===3?"זיכרון של קפטן!":"מצאת את כולם!", `מצאת ${pairs} זוגות ב-${m} ניסיונות.${stars<3?` ב-${pairs+3} ניסיונות או פחות מקבלים 3 כוכבים.`:""}`); }
 }
 
+const VQ=window.makeVQ({$,esc,shuffle,P,save,app,topbar,bindMute,leaveHome,mountCrowd,confetti,crowd,whistle,ctx,KEEPER,home,snapshot,collectRewards,muted:()=>muted});
 home();
 })();
 </script>
